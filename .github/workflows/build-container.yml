@@ -14,11 +14,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        ros_distro: [foxy, humble]
+        ros_distro: [humble]
         target: [driver, driver-moveit]
         include:
-          - ros_distro: foxy
-            upstream_branch: foxy
           - ros_distro: humble
             upstream_branch: humble
     steps:
@@ -84,10 +82,13 @@ jobs:
             ghcr.io/${{ steps.repo_name.outputs.lowercase }}/${{ matrix.target }}:${{ matrix.ros_distro }}-latest
             ghcr.io/${{ steps.repo_name.outputs.lowercase }}/${{ matrix.target }}:${{ matrix.ros_distro }}-${{ steps.upstream.outputs.hash }}
 
+      - name: Update hash file for cache
+        if: steps.check.outputs.should_build == 'true'
+        run: cp current_hash_${{ matrix.ros_distro }}-${{ matrix.target }}.txt prev_hash_${{ matrix.ros_distro }}-${{ matrix.target }}.txt
+
       - name: Save new hash to cache
         if: steps.check.outputs.should_build == 'true'
         uses: actions/cache/save@v4
         with:
           path: prev_hash_${{ matrix.ros_distro }}-${{ matrix.target }}.txt
           key: hash-${{ matrix.ros_distro }}-${{ matrix.target }}-${{ steps.upstream.outputs.hash }}
-          run: cp current_hash_${{ matrix.ros_distro }}-${{ matrix.target }}.txt prev_hash_${{ matrix.ros_distro }}-${{ matrix.target }}.txt
